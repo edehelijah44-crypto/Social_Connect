@@ -5,6 +5,7 @@ import profileRouter from "./profile";
 import platformsRouter from "./platforms";
 import postsRouter from "./posts";
 import analyticsRouter from "./analytics";
+import billingRouter from "./billing";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use("/profile", profileRouter);
 router.use("/platforms", platformsRouter);
 router.use("/posts", postsRouter);
 router.use("/analytics", analyticsRouter);
+router.use("/billing", billingRouter);
 
 export default router;

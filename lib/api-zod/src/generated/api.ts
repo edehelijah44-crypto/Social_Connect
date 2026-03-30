@@ -359,6 +359,41 @@ export const GetAnalyticsResponse = zod.object({
 });
 
 /**
+ * @summary Get current subscription
+ */
+export const GetSubscriptionResponse = zod.object({
+  plan: zod.enum(["free", "starter", "pro", "business"]),
+  status: zod.enum(["active", "canceled", "past_due", "trialing"]),
+  currentPeriodEnd: zod.coerce.date().nullish(),
+  cancelAtPeriodEnd: zod.boolean(),
+  postsLimit: zod.number(),
+  platformsLimit: zod.number(),
+  schedulingEnabled: zod.boolean(),
+  analyticsEnabled: zod.boolean(),
+});
+
+/**
+ * @summary Upgrade or change subscription plan
+ */
+export const UpgradeSubscriptionBody = zod.object({
+  plan: zod.enum(["starter", "pro", "business"]),
+});
+
+export const UpgradeSubscriptionResponse = zod.object({
+  checkoutUrl: zod.string().nullish(),
+  plan: zod.string(),
+  message: zod.string(),
+});
+
+/**
+ * @summary Cancel subscription
+ */
+export const CancelSubscriptionResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string().optional(),
+});
+
+/**
  * @summary Get per-post analytics
  */
 export const GetPostAnalyticsQueryParams = zod.object({

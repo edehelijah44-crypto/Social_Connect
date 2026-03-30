@@ -250,6 +250,56 @@ export interface AnalyticsOverview {
   platformBreakdown: AnalyticsOverviewPlatformBreakdownItem[];
 }
 
+export type SubscriptionInfoPlan =
+  (typeof SubscriptionInfoPlan)[keyof typeof SubscriptionInfoPlan];
+
+export const SubscriptionInfoPlan = {
+  free: "free",
+  starter: "starter",
+  pro: "pro",
+  business: "business",
+} as const;
+
+export type SubscriptionInfoStatus =
+  (typeof SubscriptionInfoStatus)[keyof typeof SubscriptionInfoStatus];
+
+export const SubscriptionInfoStatus = {
+  active: "active",
+  canceled: "canceled",
+  past_due: "past_due",
+  trialing: "trialing",
+} as const;
+
+export interface SubscriptionInfo {
+  plan: SubscriptionInfoPlan;
+  status: SubscriptionInfoStatus;
+  currentPeriodEnd?: string | null;
+  cancelAtPeriodEnd: boolean;
+  postsLimit: number;
+  platformsLimit: number;
+  schedulingEnabled: boolean;
+  analyticsEnabled: boolean;
+}
+
+export type UpgradeSubscriptionRequestPlan =
+  (typeof UpgradeSubscriptionRequestPlan)[keyof typeof UpgradeSubscriptionRequestPlan];
+
+export const UpgradeSubscriptionRequestPlan = {
+  starter: "starter",
+  pro: "pro",
+  business: "business",
+} as const;
+
+export interface UpgradeSubscriptionRequest {
+  plan: UpgradeSubscriptionRequestPlan;
+}
+
+export interface UpgradeSubscriptionResponse {
+  checkoutUrl?: string | null;
+  plan: string;
+  message: string;
+}
+
 export interface PostAnalytics {
   postId: string;
   title: string;

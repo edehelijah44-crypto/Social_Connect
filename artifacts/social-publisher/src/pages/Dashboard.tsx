@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAnalytics, usePosts } from "@/hooks/use-app-api";
-import { Eye, Heart, Share2, MessageCircle, ArrowUpRight, Plus } from "lucide-react";
+import { Eye, Heart, Share2, MessageCircle, ArrowUpRight, Plus, FileText } from "lucide-react";
 import { formatNumber } from "@/lib/utils";
 import { Link } from "wouter";
 

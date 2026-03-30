@@ -14,6 +14,7 @@ import Posts from "@/pages/Posts";
 import Platforms from "@/pages/Platforms";
 import Analytics from "@/pages/Analytics";
 import Profile from "@/pages/Profile";
+import Pricing from "@/pages/Pricing";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -35,6 +36,7 @@ function ProtectedRoutes() {
         <Route path="/platforms" component={Platforms} />
         <Route path="/analytics" component={Analytics} />
         <Route path="/profile" component={Profile} />
+        <Route path="/pricing" component={Pricing} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

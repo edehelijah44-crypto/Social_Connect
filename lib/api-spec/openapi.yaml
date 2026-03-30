@@ -21,6 +21,8 @@ tags:
     description: Engagement analytics
   - name: profile
     description: User profile
+  - name: billing
+    description: Subscription and billing
 paths:
   /healthz:
     get:
@@ -284,6 +286,51 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AnalyticsOverview"
+
+  /billing/subscription:
+    get:
+      operationId: getSubscription
+      tags: [billing]
+      summary: Get current subscription
+      responses:
+        "200":
+          description: Current subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionInfo"
+
+  /billing/upgrade:
+    post:
+      operationId: upgradeSubscription
+      tags: [billing]
+      summary: Upgrade or change subscription plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpgradeSubscriptionRequest"
+      responses:
+        "200":
+          description: Checkout session or confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpgradeSubscriptionResponse"
+
+  /billing/cancel:
+    post:
+      operationId: cancelSubscription
+      tags: [billing]
+      summary: Cancel subscription
+      responses:
+        "200":
+          description: Cancellation confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
 
   /analytics/posts:
     get:
@@ -620,6 +667,51 @@ components:
                 type: number
             required: [platform, views, likes, posts]
       required: [totalPosts, totalViews, totalLikes, totalShares, totalComments, growthRate, chartData, platformBreakdown]
+
+    SubscriptionInfo:
+      type: object
+      properties:
+        plan:
+          type: string
+          enum: [free, starter, pro, business]
+        status:
+          type: string
+          enum: [active, canceled, past_due, trialing]
+        currentPeriodEnd:
+          type: string
+          format: date-time
+          nullable: true
+        cancelAtPeriodEnd:
+          type: boolean
+        postsLimit:
+          type: number
+        platformsLimit:
+          type: number
+        schedulingEnabled:
+          type: boolean
+        analyticsEnabled:
+          type: boolean
+      required: [plan, status, cancelAtPeriodEnd, postsLimit, platformsLimit, schedulingEnabled, analyticsEnabled]
+
+    UpgradeSubscriptionRequest:
+      type: object
+      properties:
+        plan:
+          type: string
+          enum: [starter, pro, business]
+      required: [plan]
+
+    UpgradeSubscriptionResponse:
+      type: object
+      properties:
+        checkoutUrl:
+          type: string
+          nullable: true
+        plan:
+          type: string
+        message:
+          type: string
+      required: [plan, message]
 
     PostAnalytics:
       type: object

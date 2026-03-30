@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, PenSquare, FileText, Share2, BarChart3, User, LogOut } from "lucide-react";
+import { LayoutDashboard, PenSquare, FileText, Share2, BarChart3, User, LogOut, CreditCard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { href: "/platforms", label: "Platforms", icon: Share2 },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/profile", label: "Profile", icon: User },
+  { href: "/pricing", label: "Pricing & Plans", icon: CreditCard },
 ];
 
 export function Sidebar() {
