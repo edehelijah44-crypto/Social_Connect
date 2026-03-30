@@ -38,15 +38,18 @@ router.post("/", async (req, res) => {
   try {
     const body = ConnectPlatformBody.parse(req.body);
 
+    // Check if this exact accountId already exists for this platform
     const existing = await db.select().from(platformConnectionsTable)
       .where(and(
         eq(platformConnectionsTable.userId, DEMO_USER_ID),
-        eq(platformConnectionsTable.platform, body.platform)
+        eq(platformConnectionsTable.platform, body.platform),
+        eq(platformConnectionsTable.accountId, body.accountId)
       )).limit(1);
 
     if (existing.length > 0) {
+      // Just re-enable it if it was disconnected
       await db.update(platformConnectionsTable)
-        .set({ connected: true, accountName: body.accountName, accountId: body.accountId })
+        .set({ connected: true })
         .where(eq(platformConnectionsTable.id, existing[0].id));
       const updated = await db.select().from(platformConnectionsTable).where(eq(platformConnectionsTable.id, existing[0].id)).limit(1);
       const c = updated[0];
@@ -62,13 +65,18 @@ router.post("/", async (req, res) => {
       });
     }
 
+    // Randomize followers a bit per account
+    const baseFollowers = PLATFORM_FOLLOWERS[body.platform] || 1000;
+    const variance = Math.floor(baseFollowers * 0.4);
+    const followers = baseFollowers + Math.floor(Math.random() * variance * 2) - variance;
+
     const inserted = await db.insert(platformConnectionsTable).values({
       userId: DEMO_USER_ID,
       platform: body.platform,
       accountName: body.accountName,
       accountId: body.accountId,
       connected: true,
-      followers: PLATFORM_FOLLOWERS[body.platform] || 1000,
+      followers: Math.max(100, followers),
     }).returning();
 
     const c = inserted[0];
