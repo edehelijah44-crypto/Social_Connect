@@ -237,7 +237,7 @@ export default function Pricing() {
         <p className="text-muted-foreground text-sm">
           All plans include SSL security, uptime monitoring, and regular feature updates. <br />
           Payments are processed securely via Stripe. Need a custom plan?{" "}
-          <a href="mailto:hello@odipublisher.com" className="text-violet-400 hover:underline">Contact us</a>.
+          <a href="mailto:hello@socialconnect.app" className="text-violet-400 hover:underline">Contact us</a>.
         </p>
       </div>
     </motion.div>

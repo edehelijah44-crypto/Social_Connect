@@ -32,7 +32,7 @@ export default function Login() {
               <span className="text-gradient">Publish everywhere.</span>
             </h1>
             <p className="text-lg text-white/70 leading-relaxed">
-              Join thousands of creators using ODI Publisher to scale their audience across all social platforms simultaneously.
+              Join thousands of creators using Social Connect to scale their audience across all social platforms simultaneously.
             </p>
           </motion.div>
         </div>
@@ -61,7 +61,7 @@ export default function Login() {
           </div>
 
           <div className="text-center mb-10">
-            <h2 className="text-2xl font-bold text-white mb-2">Welcome to ODI Publisher</h2>
+            <h2 className="text-2xl font-bold text-white mb-2">Welcome to Social Connect</h2>
             <p className="text-muted-foreground">Sign in to manage your empire.</p>
           </div>
 

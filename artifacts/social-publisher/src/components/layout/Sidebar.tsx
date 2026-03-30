@@ -25,7 +25,7 @@ export function Sidebar() {
             <img src={`${import.meta.env.BASE_URL}images/logo.png`} alt="Logo" className="w-6 h-6 object-contain" />
           </div>
         </div>
-        <span className="font-display font-bold text-xl text-gradient">ODI Publisher</span>
+        <span className="font-display font-bold text-xl text-gradient">Social Connect</span>
       </div>
 
       <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">

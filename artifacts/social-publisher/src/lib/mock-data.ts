@@ -8,7 +8,7 @@ import type {
 
 export const MOCK_USER = {
   id: "usr_123",
-  email: "demo@odipublisher.com",
+  email: "demo@socialconnect.app",
   name: "ODI BEST ETT",
   avatar: "/images/avatar-placeholder.png",
   createdAt: new Date().toISOString()
@@ -19,7 +19,7 @@ export const MOCK_PROFILE: UserProfile = {
   userId: "usr_123",
   displayName: "ODI BEST ETT",
   bio: "Creating the best content across the universe. Digital Creator & Tech Enthusiast.",
-  website: "https://odipublisher.com",
+  website: "https://socialconnect.app",
   avatar: "/images/avatar-placeholder.png",
   postsCount: 142,
   followersCount: 1250400,
