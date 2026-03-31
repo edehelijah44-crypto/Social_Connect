@@ -7,22 +7,24 @@ interface AuthContextType {
   isLoading: boolean;
   demoMode: boolean;
   enableDemoMode: () => void;
-  logout: () => void;
+  loginWithEmail: (email: string, password: string) => Promise<void>;
+  registerWithEmail: (name: string, email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [demoMode, setDemoMode] = useState(() => {
-    return localStorage.getItem("demoMode") === "true";
+  const [demoMode, setDemoMode] = useState(() => localStorage.getItem("demoMode") === "true");
+  const [sessionUser, setSessionUser] = useState<any>(null);
+
+  const { data: realUser, isLoading: isRealUserLoading, error, refetch } = useGetMe({
+    query: { enabled: !demoMode, retry: false }
   });
 
-  const { data: realUser, isLoading: isRealUserLoading, error } = useGetMe({
-    query: {
-      enabled: !demoMode,
-      retry: false
-    }
-  });
+  useEffect(() => {
+    if (realUser) setSessionUser(realUser);
+  }, [realUser]);
 
   const enableDemoMode = () => {
     localStorage.setItem("demoMode", "true");
@@ -30,25 +32,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     window.location.href = "/";
   };
 
-  const logout = () => {
+  const loginWithEmail = async (email: string, password: string) => {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Login failed");
+    setSessionUser(data);
+    localStorage.removeItem("demoMode");
+  };
+
+  const registerWithEmail = async (name: string, email: string, password: string) => {
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ name, email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Registration failed");
+    setSessionUser(data);
+    localStorage.removeItem("demoMode");
+  };
+
+  const logout = async () => {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+    setSessionUser(null);
     localStorage.removeItem("demoMode");
     setDemoMode(false);
-    // In a real app, also call an API logout endpoint
     window.location.href = "/login";
   };
 
-  const user = demoMode ? MOCK_USER : realUser || null;
+  const user = demoMode ? MOCK_USER : sessionUser || realUser || null;
   const isLoading = demoMode ? false : isRealUserLoading;
 
-  // Auto-enable demo mode if real auth fails (for demonstration purposes)
-  useEffect(() => {
-    if (error && !demoMode) {
-      console.log("Real auth failed, but waiting for user choice.");
-    }
-  }, [error, demoMode]);
-
   return (
-    <AuthContext.Provider value={{ user, isLoading, demoMode, enableDemoMode, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, demoMode, enableDemoMode, loginWithEmail, registerWithEmail, logout }}>
       {children}
     </AuthContext.Provider>
   );

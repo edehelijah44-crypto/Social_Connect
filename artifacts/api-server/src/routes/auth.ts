@@ -1,42 +1,142 @@
 import { Router, type IRouter } from "express";
 import { db, usersTable, profilesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 
 const router: IRouter = Router();
 
 const DEMO_USER = {
   id: "1",
-  email: "demo@odipublisher.com",
+  email: "demo@socialconnect.app",
   name: "ODI BEST ETT",
   avatar: null,
   createdAt: new Date().toISOString(),
 };
 
+function formatUser(u: any) {
+  return {
+    id: String(u.id),
+    email: u.email || "",
+    name: u.name,
+    avatar: u.avatar,
+    createdAt: u.createdAt instanceof Date ? u.createdAt.toISOString() : u.createdAt,
+  };
+}
+
+// GET /api/auth/me — returns current user
 router.get("/me", async (req, res) => {
   try {
     const session = (req as any).session;
     if (session?.userId) {
-      const user = await db.select().from(usersTable).where(eq(usersTable.id, session.userId)).limit(1);
-      if (user.length > 0) {
-        const u = user[0];
-        return res.json({
-          id: String(u.id),
-          email: u.email || "",
-          name: u.name,
-          avatar: u.avatar,
-          createdAt: u.createdAt.toISOString(),
-        });
-      }
+      const users = await db.select().from(usersTable).where(eq(usersTable.id, session.userId)).limit(1);
+      if (users.length > 0) return res.json(formatUser(users[0]));
     }
-    const demoMode = req.headers["x-demo-mode"] === "true";
-    if (demoMode) {
-      return res.json(DEMO_USER);
-    }
-    return res.status(401).json({ error: "Unauthorized", message: "Not authenticated" });
+    if (req.headers["x-demo-mode"] === "true") return res.json(DEMO_USER);
+    return res.status(401).json({ error: "Unauthorized" });
   } catch (err) {
     req.log.error({ err }, "Error getting user");
     return res.status(500).json({ error: "Internal server error" });
   }
+});
+
+// POST /api/auth/register — create new account
+router.post("/register", async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+
+    if (!name || typeof name !== "string" || name.trim().length < 2) {
+      return res.status(400).json({ error: "Name must be at least 2 characters." });
+    }
+    if (!email || typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
+    }
+    if (!password || typeof password !== "string" || password.length < 8) {
+      return res.status(400).json({ error: "Password must be at least 8 characters." });
+    }
+
+    // Check if email already exists
+    const existing = await db.select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.email, email.toLowerCase().trim()))
+      .limit(1);
+
+    if (existing.length > 0) {
+      return res.status(409).json({ error: "An account with this email already exists." });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    const inserted = await db.insert(usersTable).values({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      passwordHash,
+    } as any).returning();
+
+    const user = inserted[0];
+
+    // Create profile automatically
+    await db.insert(profilesTable).values({
+      userId: user.id,
+      displayName: user.name,
+      bio: "",
+      website: "",
+      avatar: null,
+    } as any).onConflictDoNothing();
+
+    // Start session
+    (req as any).session.userId = user.id;
+    (req as any).session.save(() => {
+      return res.status(201).json(formatUser(user));
+    });
+  } catch (err) {
+    req.log.error({ err }, "Error registering user");
+    return res.status(500).json({ error: "Something went wrong. Please try again." });
+  }
+});
+
+// POST /api/auth/login — sign in
+router.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password are required." });
+    }
+
+    const users = await db.select().from(usersTable)
+      .where(eq(usersTable.email, email.toLowerCase().trim()))
+      .limit(1);
+
+    if (users.length === 0) {
+      return res.status(401).json({ error: "No account found with this email." });
+    }
+
+    const user = users[0] as any;
+
+    if (!user.passwordHash) {
+      return res.status(401).json({ error: "This account uses a different sign-in method." });
+    }
+
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) {
+      return res.status(401).json({ error: "Incorrect password. Please try again." });
+    }
+
+    (req as any).session.userId = user.id;
+    (req as any).session.save(() => {
+      return res.json(formatUser(user));
+    });
+  } catch (err) {
+    req.log.error({ err }, "Error logging in");
+    return res.status(500).json({ error: "Something went wrong. Please try again." });
+  }
+});
+
+// POST /api/auth/logout — sign out
+router.post("/logout", (req, res) => {
+  (req as any).session.destroy(() => {
+    res.json({ success: true });
+  });
 });
 
 export default router;
