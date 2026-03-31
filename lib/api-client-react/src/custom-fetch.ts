@@ -282,6 +282,10 @@ async function parseErrorBody(response: Response, method: string): Promise<unkno
 function inferResponseType(response: Response): "json" | "text" | "blob" {
   const mediaType = getMediaType(response.headers);
 
+  // API endpoints in this workspace are expected to return JSON. If a dev
+  // server fallback serves HTML instead, force JSON parsing so the request
+  // fails fast rather than leaking a string payload into the UI.
+  if (mediaType === "text/html") return "json";
   if (isJsonMediaType(mediaType)) return "json";
   if (isTextMediaType(mediaType) || mediaType == null) return "text";
   return "blob";
