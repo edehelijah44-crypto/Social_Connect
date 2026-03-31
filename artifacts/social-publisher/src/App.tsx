@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 // Contexts & Layouts
 import { AuthProvider } from "@/hooks/use-auth";
+import { ThemeProvider } from "@/hooks/use-theme";
 import { Layout } from "@/components/layout/Layout";
 
 // Pages
@@ -15,6 +16,7 @@ import Platforms from "@/pages/Platforms";
 import Analytics from "@/pages/Analytics";
 import Profile from "@/pages/Profile";
 import Pricing from "@/pages/Pricing";
+import Settings from "@/pages/Settings";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -37,6 +39,7 @@ function ProtectedRoutes() {
         <Route path="/analytics" component={Analytics} />
         <Route path="/profile" component={Profile} />
         <Route path="/pricing" component={Pricing} />
+        <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
@@ -46,6 +49,7 @@ function ProtectedRoutes() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
       <AuthProvider>
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
@@ -54,6 +58,7 @@ function App() {
           <Toaster />
         </TooltipProvider>
       </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

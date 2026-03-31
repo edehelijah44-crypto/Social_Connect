@@ -139,4 +139,97 @@ router.post("/logout", (req, res) => {
   });
 });
 
+// POST /api/auth/change-password
+router.post("/change-password", async (req, res) => {
+  try {
+    const session = (req as any).session;
+    if (!session?.userId) return res.status(401).json({ error: "Not authenticated." });
+
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) return res.status(400).json({ error: "Both current and new password are required." });
+    if (newPassword.length < 8) return res.status(400).json({ error: "New password must be at least 8 characters." });
+
+    const users = await db.select().from(usersTable).where(eq(usersTable.id, session.userId)).limit(1);
+    if (!users.length) return res.status(404).json({ error: "User not found." });
+
+    const user = users[0] as any;
+    if (!user.passwordHash) return res.status(400).json({ error: "No password set on this account." });
+
+    const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!valid) return res.status(401).json({ error: "Current password is incorrect." });
+
+    const newHash = await bcrypt.hash(newPassword, 12);
+    await db.update(usersTable).set({ passwordHash: newHash } as any).where(eq(usersTable.id, session.userId));
+
+    return res.json({ success: true, message: "Password updated successfully." });
+  } catch (err) {
+    req.log.error({ err }, "Error changing password");
+    return res.status(500).json({ error: "Something went wrong." });
+  }
+});
+
+// In-memory passkey challenge store (use Redis in production)
+const passkeyStore = new Map<number, { challenge: string; userId: number }>();
+
+// POST /api/auth/passkey/register/options — generate WebAuthn registration options
+router.post("/passkey/register/options", async (req, res) => {
+  try {
+    const session = (req as any).session;
+    if (!session?.userId) return res.status(401).json({ error: "Not authenticated." });
+
+    const users = await db.select().from(usersTable).where(eq(usersTable.id, session.userId)).limit(1);
+    if (!users.length) return res.status(404).json({ error: "User not found." });
+    const user = users[0];
+
+    const challenge = Buffer.from(crypto.randomBytes(32)).toString("base64url");
+    passkeyStore.set(session.userId, { challenge, userId: session.userId });
+
+    return res.json({
+      challenge,
+      userId: String(user.id),
+      userEmail: user.email || "",
+      userName: user.name,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Error generating passkey options");
+    return res.status(500).json({ error: "Something went wrong." });
+  }
+});
+
+// POST /api/auth/passkey/register/verify — store the passkey credential
+router.post("/passkey/register/verify", async (req, res) => {
+  try {
+    const session = (req as any).session;
+    if (!session?.userId) return res.status(401).json({ error: "Not authenticated." });
+
+    const { credentialId, clientDataJSON, attestationObject } = req.body;
+    if (!credentialId || !clientDataJSON) return res.status(400).json({ error: "Missing credential data." });
+
+    // Verify the challenge
+    const stored = passkeyStore.get(session.userId);
+    if (!stored) return res.status(400).json({ error: "No pending registration. Please try again." });
+
+    const clientData = JSON.parse(Buffer.from(clientDataJSON, "base64").toString("utf-8"));
+    const receivedChallenge = clientData.challenge;
+    if (receivedChallenge !== stored.challenge) {
+      return res.status(400).json({ error: "Challenge mismatch. Please try again." });
+    }
+
+    passkeyStore.delete(session.userId);
+
+    // Store credential ID in user record (simplified — production should store full public key)
+    const existing = (await db.select().from(usersTable).where(eq(usersTable.id, session.userId)).limit(1))[0] as any;
+    const credentials = JSON.parse(existing.passkeyCredentials || "[]");
+    credentials.push({ id: credentialId, createdAt: new Date().toISOString() });
+    await db.update(usersTable).set({ passkeyCredentials: JSON.stringify(credentials) } as any).where(eq(usersTable.id, session.userId));
+
+    return res.json({ success: true, message: "Passkey registered successfully." });
+  } catch (err) {
+    req.log.error({ err }, "Error verifying passkey");
+    return res.status(500).json({ error: "Something went wrong." });
+  }
+});
+
+import crypto from "crypto";
+
 export default router;
